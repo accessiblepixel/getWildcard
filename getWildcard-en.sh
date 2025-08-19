@@ -1,10 +1,10 @@
 #!/bin/bash
 
 # Initial variables
-DNS_PATH="/docker/dns"
+DNS_PATH="/etc/coredns"
 CURRENT_DIR=$(pwd)
 EMAIL="${EMAIL:-admin@example.com}"
-DEPENDENCIES=(docker docker-compose dig certbot)
+DEPENDENCIES=(dig certbot)
 DNS_SERVERS=("1.1.1.1" "8.8.8.8" "9.9.9.9")
 
 # Validate arguments
@@ -18,9 +18,9 @@ DOMAIN="$1"
 ZONE_FILE="${DNS_PATH}/zones/db.${DOMAIN}"
 CERT_DIR="./certs_${DOMAIN}"
 
-# Verify if the script is root or has a sudo
+# Verify if the script is running as root or sudo is available
 if ! command -v sudo >/dev/null && [[ $EUID -ne 0 ]]; then
-  echo "Error: You need to be root or have a single installed to install dependencies."
+  echo "Error: You need to be root or have sudo installed to install dependencies."
   exit 1
 fi
 
@@ -45,7 +45,8 @@ done
 
 # Validate that the DNS container is running
 cd "$DNS_PATH"
-if ! docker-compose ps | grep -q "Up"; then
+STATUS="$(systemctl is-active coredns)"
+if [ "${STATUS}" != "active" ]; then
   echo "Error: DNS container is not running."
   exit 1
 fi
@@ -74,7 +75,7 @@ auth_hook() {
   sed -i -E "s/([0-9]{10})/$(echo "$SERIAL")/" "$ZONE_FILE"
 
   # Restart CoreDNS
-  cd "$DNS_PATH" && docker-compose restart && cd "$CURRENT_DIR"
+  cd "$DNS_PATH" && systemctl restart coredns && cd "$CURRENT_DIR"
 
   echo "Waiting for the propagation of the registration ..."
   sleep 15
