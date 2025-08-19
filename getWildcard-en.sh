@@ -47,7 +47,7 @@ done
 cd "$DNS_PATH"
 STATUS="$(systemctl is-active coredns)"
 if [ "${STATUS}" != "active" ]; then
-  echo "Error: DNS container is not running."
+  echo "Error: coredns is not running."
   exit 1
 fi
 cd "$CURRENT_DIR"
